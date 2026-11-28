@@ -48,24 +48,20 @@
 
 ---
 
-## 2. 文档与代码同步
+## 2. 文档与代码同步（SDD）
 
-继承全局规则 `global-coding.mdc` §1：本仓库的代码改动必须同步 `docs/`。
+产品/行为真相在 **`specs/`**（见根目录 `AGENTS.md`），**不**在旧式 `docs/` 产品树。
 
-具体映射（按仓库约定补充）：
+- **有行为变更**：挂 `specs/roadmap.md` → feature 三件套 → 再改代码；实现后勾 validation、roadmap 标 complete。
+- **旧 `docs/01`～`08`、`11`、`12`**：归档参考，**不为新功能改**；冲突以 `specs/` + 代码为准。
+- **仍维护（非规格）**：
 
 | 代码改动 | 必改文档 |
 |---|---|
-| `.github/workflows/cd.yml` | `docs/10-DEPLOYMENT.md` |
-| `.github/workflows/ci.yml` | `docs/09-TEST-STRATEGY.md` + `docs/10-DEPLOYMENT.md` |
-| `src/main/resources/application.yml` | `docs/02-TDS.md` + `docs/05-API-SPECIFICATION.md`（如果改了端口） |
-| `src/main/resources/db/init.sql` 或 Flyway | `docs/04-ER-DESIGN.md` |
-| `.env.example` | `docs/10-DEPLOYMENT.md` §3（Secrets 配置） |
-| `docker-compose.yml` | `docs/10-DEPLOYMENT.md` §1 + `docs/02-TDS.md` §基础设施 |
-| `scripts/postgres-init/` | `docs/04-ER-DESIGN.md` §扩展说明 |
-| `Dockerfile` | `docs/02-TDS.md` §构建规范 |
-| 认证 / 业务 API | `docs/05-API-SPECIFICATION.md` + 对应 `*IT` 测试；策略见 `docs/09-TEST-STRATEGY.md` |
-| 新增/调整自动化测试 | `docs/09-TEST-STRATEGY.md`（用例表 + §1.3 门禁） |
+| `.github/workflows/cd.yml` / `docker-compose.yml` / `.env.example` / 部署相关 `Dockerfile` | `docs/10-DEPLOYMENT.md` |
+| `.github/workflows/ci.yml` / 新增或调整自动化测试与门禁 | `docs/09-TEST-STRATEGY.md`（必要时连带 `10-DEPLOYMENT.md`） |
+| 认证 / 业务 API 行为 | feature spec + 对应 `*IT`；门禁策略见 `docs/09-TEST-STRATEGY.md` |
+| schema / `scripts/postgres-init/` | feature spec；需要时在 tech-stack 记红线（**不要**回写归档 `04-ER-DESIGN` 当作活规格） |
 
 ---
 
@@ -102,5 +98,6 @@
 
 | 日期 | 版本 | 变更摘要 | 负责人 |
 |---|---|---|---|
+| 2026-11-28 | v1.2 | §2 对齐 SDD：活规格在 `specs/`；`docs/09`/`10` 仍维护；其余 docs 归档 | orjrs |
 | 2026-10-14 | v1.1 | 增加 §2.1 功能完成门禁（测通再下一任务）；测试映射到 09-TEST-STRATEGY | orjrs |
 | 2026-09-28 | v1.0 | 初次建立：明确 AI 不写远程 .env 的红线，绑定文档/代码同步约定 | orjrs |

@@ -2,6 +2,8 @@
 
 Spring Boot 后端：求职材料管理 + DeepSeek AI（分析 JD / 简历 / 打招呼 / 回复 / 周报）。
 
+**活规格（SDD）**：先读 [`AGENTS.md`](./AGENTS.md) → `specs/mission.md` / `tech-stack.md` / `roadmap.md`。旧 `docs/` 多为归档；运维与测试门禁仍维护 `docs/10-DEPLOYMENT.md`、`docs/09-TEST-STRATEGY.md`。
+
 ## 范围
 
 - **V1**：注册登录、简历（txt/PDF/Word）、粘贴 JD、匹配与打招呼、手动沟通、投递看板、统计与设置  
@@ -40,14 +42,10 @@ LIVE_API_BASE=http://127.0.0.1:8088 ./gradlew test --tests com.aijobhunter.contr
 
 | 文档 | 内容 |
 |------|------|
-| `docs/01-PRD.md` | 产品需求 |
-| `docs/02-TDS.md` | 技术设计 |
-| `docs/05-API-SPECIFICATION.md` | API |
-| `docs/08-DEVELOPMENT-PLAN.md` | 开发计划 |
-| `docs/09-TEST-STRATEGY.md` | 测试策略 |
-| `docs/10-DEPLOYMENT.md` | 部署运维 |
-| `docs/11-SPRINT6-TEST-REPORT.md` | V1 测试与发布报告 |
-| `docs/12-V2-PLATFORM-AGENT-PLAN.md` | V2 平台 / 半自动 Agent 方案 |
+| `AGENTS.md` + `specs/*` | **活规格（SDD）** |
+| `docs/09-TEST-STRATEGY.md` | 测试策略（仍维护） |
+| `docs/10-DEPLOYMENT.md` | 部署运维（仍维护） |
+| `docs/01`～`08`、`11`、`12` | 归档参考（非 SDD，不为新功能改） |
 
 ## 部署
 
