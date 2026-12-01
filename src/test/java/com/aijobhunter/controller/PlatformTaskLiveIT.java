@@ -48,6 +48,7 @@ class PlatformTaskLiveIT {
     private static String importedJobId;
     private static String resumeId;
     private static String conversationId;
+    private static String applicationId;
 
     static boolean backendUp() {
         try {
@@ -241,6 +242,8 @@ class PlatformTaskLiveIT {
         assertThat(res.body()).contains("DONE");
         assertThat(res.body()).contains("applicationId");
         assertThat(res.body()).contains("已记入投递看板");
+        applicationId = extractField(res.body(), "applicationId");
+        assertThat(applicationId).isNotBlank();
 
         HttpResponse<String> apps = getAuth("/api/v1/applications");
         assertThat(apps.statusCode()).isEqualTo(200);
@@ -338,6 +341,53 @@ class PlatformTaskLiveIT {
         HttpResponse<String> detail = getAuth("/api/v1/conversations/" + conversationId);
         assertThat(detail.statusCode()).isEqualTo(200);
         assertThat(detail.body()).contains("OUTBOUND");
+    }
+
+    @Test
+    @Order(14)
+    @DisplayName("PLAT-014 UPDATE_APP_STATUS 创建须 applicationId+targetStatus")
+    void createUpdateAppStatusTask() throws Exception {
+        HttpResponse<String> missing = postAuth("/api/v1/platforms/tasks", """
+                {
+                  "connectionId":"%s",
+                  "action":"UPDATE_APP_STATUS",
+                  "mode":"SEMI_AUTO"
+                }
+                """.formatted(connectionId));
+        assertThat(missing.statusCode()).isEqualTo(400);
+
+        HttpResponse<String> res = postAuth("/api/v1/platforms/tasks", """
+                {
+                  "connectionId":"%s",
+                  "action":"UPDATE_APP_STATUS",
+                  "mode":"SEMI_AUTO",
+                  "applicationId":"%s",
+                  "targetStatus":"INTERVIEWING",
+                  "applyNote":"平台页推进面试"
+                }
+                """.formatted(connectionId, applicationId));
+        assertThat(res.statusCode()).isEqualTo(200);
+        assertThat(code(res.body())).isEqualTo(0);
+        assertThat(res.body()).contains("NEED_CONFIRM");
+        assertThat(res.body()).contains("INTERVIEWING");
+        taskId = firstId(res.body());
+    }
+
+    @Test
+    @Order(15)
+    @DisplayName("PLAT-015 确认 UPDATE_APP_STATUS → 看板状态变化")
+    void confirmUpdateAppStatus() throws Exception {
+        HttpResponse<String> res = postAuth("/api/v1/platforms/tasks/" + taskId + "/confirm", "{}");
+        assertThat(res.statusCode()).isEqualTo(200);
+        assertThat(code(res.body())).isEqualTo(0);
+        assertThat(res.body()).contains("DONE");
+        assertThat(res.body()).contains("INTERVIEWING");
+        assertThat(res.body()).contains("已更新投递状态");
+
+        HttpResponse<String> apps = getAuth("/api/v1/applications");
+        assertThat(apps.statusCode()).isEqualTo(200);
+        assertThat(apps.body()).contains(applicationId);
+        assertThat(apps.body()).contains("INTERVIEWING");
     }
 
     private static String extractField(String body, String field) {

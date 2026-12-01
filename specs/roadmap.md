@@ -59,11 +59,11 @@
 
 | ID | 内容 | Status | Feature spec |
 |---|---|---|---|
-| board-status-sync | 投递看板细粒度状态与平台任务联动（阶段 C 延后项） | pending | _尚未开夹_ |
+| board-status-sync | 投递看板细粒度状态与平台任务联动（阶段 C 延后项） | in-progress | `specs/2026-11-28-board-status-sync/`（实现中；门禁通过后标 complete） |
 | salary-assist | 薪资谈判助手 | pending | _尚未开夹_ |
 | offer-compare | 多 Offer 对比分析 | pending | _尚未开夹_ |
 
-> 实现前须写 `specs/YYYY-MM-DD-<slug>/` 三件套并等人确认。未说「接着实现 Now 第一项」前，**不要**开写大功能代码。
+> 实现前须写 `specs/YYYY-MM-DD-<slug>/` 三件套并等人确认。拍板前**不要**开写大功能代码。
 
 ---
 

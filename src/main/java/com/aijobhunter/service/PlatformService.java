@@ -1,5 +1,6 @@
 package com.aijobhunter.service;
 
+import com.aijobhunter.domain.application.Application;
 import com.aijobhunter.domain.platform.PlatformConnection;
 import com.aijobhunter.domain.platform.PlatformConnectionRepository;
 import com.aijobhunter.domain.platform.PlatformTask;
@@ -30,7 +31,8 @@ public class PlatformService {
 
     private static final Set<String> ALLOWED_PLATFORMS = Set.of("MOCK", "LIEPIN", "BOSS");
     private static final Set<String> ALLOWED_ACTIONS = Set.of(
-            "SYNC_JOBS", "DRAFT_GREET", "FILL_REPLY", "MARK_APPLIED", "IMPORT_CHAT", "SUGGEST_REPLY");
+            "SYNC_JOBS", "DRAFT_GREET", "FILL_REPLY", "MARK_APPLIED", "IMPORT_CHAT", "SUGGEST_REPLY",
+            "UPDATE_APP_STATUS");
 
     private final PlatformConnectionRepository connectionRepository;
     private final PlatformTaskRepository taskRepository;
@@ -86,7 +88,9 @@ public class PlatformService {
             String applyNote,
             String hrName,
             String chatText,
-            String conversationId) {
+            String conversationId,
+            String applicationId,
+            String targetStatus) {
         if (connectionId == null || connectionId.isBlank()) {
             throw new IllegalArgumentException("请选择平台连接");
         }
@@ -165,6 +169,28 @@ public class PlatformService {
             request.put("conversationId", conversationId.trim());
             request.put("draftText", text);
             request.put("suggestedPreview", text.length() > 80 ? text.substring(0, 80) + "…" : text);
+        } else if ("UPDATE_APP_STATUS".equals(act)) {
+            if (applicationId == null || applicationId.isBlank()) {
+                throw new IllegalArgumentException("推进状态请选择投递记录");
+            }
+            if (targetStatus == null || targetStatus.isBlank()) {
+                throw new IllegalArgumentException("请选择目标状态");
+            }
+            // 校验投递归属 + 状态枚举（非法状态在此失败，避免建出无效待确认任务）
+            Map<String, Object> existing = applicationService.get(userId, applicationId.trim());
+            String normalizedStatus = targetStatus.trim().toUpperCase(Locale.ROOT);
+            try {
+                Application.ApplicationStatus.valueOf(normalizedStatus);
+            } catch (Exception e) {
+                throw new IllegalArgumentException("不支持的状态: " + targetStatus);
+            }
+            request.put("hint", "确认后更新投递看板状态（不访问招聘站）；同状态也可再记时间线");
+            request.put("applicationId", applicationId.trim());
+            request.put("targetStatus", normalizedStatus);
+            request.put("currentStatus", existing.get("status"));
+            if (applyNote != null && !applyNote.isBlank()) {
+                request.put("note", applyNote.trim());
+            }
         } else {
             request.put("hint", "mock：确认后仅标记完成，不会访问真实招聘站");
         }
@@ -264,6 +290,21 @@ public class PlatformService {
                 result.put("message", "已记入投递看板");
                 result.put("applicationId", app.get("id"));
                 result.put("jobId", jid.toString());
+                result.put("syncedJobs", 0);
+            } else if ("UPDATE_APP_STATUS".equals(task.getAction())) {
+                Map<String, Object> req = task.getRequest() == null ? Map.of() : task.getRequest();
+                Object aid = req.get("applicationId");
+                Object st = req.get("targetStatus");
+                if (aid == null || aid.toString().isBlank() || st == null || st.toString().isBlank()) {
+                    throw new IllegalArgumentException("任务缺少投递或目标状态");
+                }
+                Object noteObj = req.get("note");
+                String note = noteObj == null ? null : noteObj.toString();
+                Map<String, Object> updated = applicationService.updateStatus(
+                        userId, aid.toString(), st.toString(), note);
+                result.put("message", "已更新投递状态：" + updated.get("status"));
+                result.put("applicationId", updated.get("id"));
+                result.put("status", updated.get("status"));
                 result.put("syncedJobs", 0);
             } else if ("IMPORT_CHAT".equals(task.getAction())) {
                 Map<String, Object> req = task.getRequest() == null ? Map.of() : task.getRequest();

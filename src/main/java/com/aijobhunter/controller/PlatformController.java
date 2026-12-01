@@ -66,7 +66,9 @@ public class PlatformController {
                         body == null ? null : body.getApplyNote(),
                         body == null ? null : body.getHrName(),
                         body == null ? null : body.getChatText(),
-                        body == null ? null : body.getConversationId())));
+                        body == null ? null : body.getConversationId(),
+                        body == null ? null : body.getApplicationId(),
+                        body == null ? null : body.getTargetStatus())));
     }
 
     @PostMapping("/tasks/{id}/confirm")
@@ -102,5 +104,8 @@ public class PlatformController {
         private String chatText;
         /** SUGGEST_REPLY：已有会话 */
         private String conversationId;
+        /** UPDATE_APP_STATUS：投递记录与目标状态；备注复用 applyNote */
+        private String applicationId;
+        private String targetStatus;
     }
 }
