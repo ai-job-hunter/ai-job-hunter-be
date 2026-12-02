@@ -3,17 +3,10 @@
 -- =============================================================================
 -- 执行步骤：
 --
---   【第 1 步】在 postgres 库执行（创建业务库）
+--   【第 1 步】在 postgres 库执行（创建业务库；须用 psql，含 \gexec）
 --   用法：PGPASSWORD='<your_pg_password>' \
---         psql -h <pg_host> -p 5432 -U postgres -d postgres
---   整段粘贴 ↓
---
---   CREATE DATABASE job_hunter
---       WITH OWNER = postgres
---       ENCODING = 'UTF8'
---       LC_COLLATE = 'C'
---       LC_CTYPE   = 'C'
---       TEMPLATE   = template0;
+--         psql -h <pg_host> -p 5432 -U postgres -d postgres -f 00-init.sql
+--   或只粘贴第 1 段；库已存在则跳过
 --
 -- 跑成功后再做第 2 步（必须先建库才能连进去）
 --
@@ -26,13 +19,13 @@
 
 
 -- ========================== 第 1 段：在 postgres 库执行 =====================
+-- 幂等：库已存在则跳过（重建 /opt/databases 后务必再跑本脚本）
 
-CREATE DATABASE job_hunter
-    WITH OWNER = postgres
-    ENCODING = 'UTF8'
-    LC_COLLATE = 'C'
-    LC_CTYPE   = 'C'
-    TEMPLATE   = template0;
+SELECT format(
+    'CREATE DATABASE job_hunter WITH OWNER = %I ENCODING = %L LC_COLLATE = %L LC_CTYPE = %L TEMPLATE = template0',
+    'postgres', 'UTF8', 'C', 'C'
+)
+WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = 'job_hunter')\gexec
 
 
 -- ========================== 第 2 段：切到 job_hunter 库执行 ==================

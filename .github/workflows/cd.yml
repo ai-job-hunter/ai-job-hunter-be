@@ -333,6 +333,13 @@ jobs:
           EOF
           )
 
+          # 标签不存在时先建，避免「could not add label: cd-alert not found」盖住真因
+          gh label create "cd-alert" \
+            --repo "${{ github.repository }}" \
+            --description "CD deploy failure alerts" \
+            --color "D73A4A" \
+            --force >/dev/null 2>&1 || true
+
           if [ -n "$EXISTING" ]; then
             echo "已存在告警 issue #$EXISTING，追加评论"
             gh issue comment "$EXISTING" \

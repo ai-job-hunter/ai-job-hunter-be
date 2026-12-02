@@ -8,6 +8,7 @@
 ## [变更记录]
 | 日期 | 版本 | 变更摘要 | 负责人 |
 |---|---|---|---|
+| 2026-12-02 | v1.16 | FAQ：CD 因 `database "job_hunter" does not exist`；init 幂等；CD 告警自动建 `cd-alert` 标签 | orjrs |
 | 2026-12-02 | v1.15 | compose 网络改 driver+name 强制同名（不用 external）；对齐 deploy skill Redis conf/ACL 注释 | orjrs |
 | 2026-11-27 | v1.14 | CD：SSH 端口先解析再连；timeout 60s；FAQ 补 handshake EOF（非远程脚本） | orjrs |
 | 2026-11-23 | v1.13 | prod 弱 JWT 启动失败；Agent 接口须登录（与 compose 无直接关系） | orjrs |
@@ -22,6 +23,24 @@
 | 2026-10-11 | v1.4 | 放行 `/actuator/health`（修复 BE unhealthy 403）；Dockerfile 健康检查改 127.0.0.1 | orjrs |
 | 2026-10-18 | v1.4 | CI smoke 强制 RUN_TESTCONTAINERS + ApiFlowIT；unit 拆 Jwt/JobService | orjrs |
 | 2026-10-11 | v1.3 | 方案 A：前端 Traefik 端口 80 + Host(DOMAIN)；FAQ 补 502 | orjrs |
+
+## [变更] CD 缺库 job_hunter + 告警标签（2026-12-02）
+
+- **变更原因**：重建公用 PG 后未建业务库，BE 起不来；日志 `FATAL: database "job_hunter" does not exist`，健康检查 Connection refused。告警步骤又因仓库无 `cd-alert` 标签二次报错。
+- **包含代码**：`scripts/postgres-init/00-init.sql`（建库幂等，需 **psql**）；`.github/workflows/cd.yml`（创建告警前 `gh label create --force`）；本节 FAQ。
+- **服务器须人工**（AI/CD 不代建库、不改远程 `.env`）：
+
+```bash
+# 在能连上公用 PostgreSQL 的机器上（密码自备，勿贴进聊天）
+# 第 1 步：连 postgres 库，执行 00-init.sql 第 1 段（幂等建 job_hunter）
+# 第 2 步：连 job_hunter，执行第 2 段（扩展 + app schema）
+# 详见仓库 scripts/postgres-init/00-init.sql 文件头
+#
+# 建好后：
+cd /opt/project/ai-job-hunter
+sudo docker compose up -d --force-recreate ai-job-hunter-be
+sudo docker logs --tail 50 ai-job-hunter-be
+```
 
 ## [变更] 网络强制同名 + Redis ACL 运维约定（2026-12-02）
 
@@ -386,10 +405,13 @@ ssh -v -p <DEPLOY_SSH_PORT> <DEPLOY_USER>@<DEPLOY_HOST>
 
 连不上就先修服务器/网络；连得上再重跑 CD。私钥本身已在 Actions 里 `ssh-keygen -l` 校验过，一般不是「密钥文件坏了」。
 
-### Q1：部署卡在「Health check」/ 后端 `unhealthy` 但日志已 Started
+### Q1：部署卡在「Health check」/ 后端起不来
+
 - 查看 GHCR 是否有新镜像：`docker images | grep ai-job-hunter-be`
 - SSH 进去看日志：`docker logs ai-job-hunter-be --tail 100`
 - 看健康详情：`docker inspect ai-job-hunter-be --format '{{json .State.Health}}'`
+
+**若 Log 含 `FATAL: database "job_hunter" does not exist`**（重建 `/opt/databases` 后常见）：业务库尚未创建。按 `scripts/postgres-init/00-init.sql` 在公用 PG 上人工建库 + `app` schema（CD **不会**自动建库）。核对服务器 `.env` 的 `PGSQL_DB=job_hunter` 与真实库名一致。建好后 `docker compose up -d --force-recreate ai-job-hunter-be`。
 
 **若 Health Log 含 `curl: not found` / exit 127**：服务器 compose 仍用 curl，而旧镜像无 curl。处理：① 拉含 curl 的新镜像；或 ② 把 healthcheck 改成 `wget -qO-`（见上文 v1.12）。
 
