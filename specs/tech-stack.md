@@ -76,8 +76,10 @@
 | 本机开发 | FE Vite 代理 `/api` → BE；`API_BASE` 空 |
 | 生产 | Traefik `Host(DOMAIN)` → FE Nginx **:80** → `/api/*` 反代 BE **:8080**；`/*` → SPA |
 | CD | 各仓 `.github/workflows/cd.yml`；服务器 compose / `.env` **人工维护，CD 不覆盖** |
+| Docker 网络 | Compose V2：`driver: bridge` + `name: proxy|db-net` **强制同名**，**不用** `external: true`（与 `/opt/databases` 共用） |
+| 公用 Redis | `/opt/databases`：`redis.conf` + `--aclfile /data/acl/users.acl`；ACL 目录 `chown 999:999` 为**人工**步骤 |
 
-运维细节仍维护：`docs/10-DEPLOYMENT.md`。
+模板权威：`~/.cursor/skills/deploy/references/`。运维细节仍维护：`docs/10-DEPLOYMENT.md`。
 
 ## 7. 命名（摘要）
 

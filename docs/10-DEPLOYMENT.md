@@ -8,6 +8,7 @@
 ## [变更记录]
 | 日期 | 版本 | 变更摘要 | 负责人 |
 |---|---|---|---|
+| 2026-12-02 | v1.15 | compose 网络改 driver+name 强制同名（不用 external）；对齐 deploy skill Redis conf/ACL 注释 | orjrs |
 | 2026-11-27 | v1.14 | CD：SSH 端口先解析再连；timeout 60s；FAQ 补 handshake EOF（非远程脚本） | orjrs |
 | 2026-11-23 | v1.13 | prod 弱 JWT 启动失败；Agent 接口须登录（与 compose 无直接关系） | orjrs |
 | 2026-11-20 | v1.12 | BE 健康检查改 wget；镜像装 curl 兼容旧 compose；CD 等 3 分钟并打日志 | orjrs |
@@ -21,6 +22,26 @@
 | 2026-10-11 | v1.4 | 放行 `/actuator/health`（修复 BE unhealthy 403）；Dockerfile 健康检查改 127.0.0.1 | orjrs |
 | 2026-10-18 | v1.4 | CI smoke 强制 RUN_TESTCONTAINERS + ApiFlowIT；unit 拆 Jwt/JobService | orjrs |
 | 2026-10-11 | v1.3 | 方案 A：前端 Traefik 端口 80 + Host(DOMAIN)；FAQ 补 502 | orjrs |
+
+## [变更] 网络强制同名 + Redis ACL 运维约定（2026-12-02）
+
+- **变更原因**：Compose V2 用 `driver` + `name` 可让多份 compose 共用真实网名，避免 `external: true` 缺网即挂；公用 Redis 用 conf + aclfile。
+- **包含代码**：仓库 `docker-compose.yml`（be/fe）`networks.proxy` / `db-net`；权威模板见 `~/.cursor/skills/deploy/references/`。
+- **服务器须人工**（CD 不覆盖 compose；远程若已改好可只核对）：
+
+```bash
+# 业务编排：networks 应为（示例）
+#   proxy:  { driver: bridge, name: proxy }
+#   db-net: { driver: bridge, name: db-net }
+# 不要再写 external: true
+
+# 公用 Redis（/opt/databases）首次 / 重建 ACL 目录时：
+cd /opt/databases
+mkdir -p ./redis/config ./redis/data/acl
+touch ./redis/data/acl/users.acl
+sudo chown -R 999:999 ./redis/data
+# redis 服务挂载 conf + command --aclfile /data/acl/users.acl（见 deploy skill 模板）
+```
 
 ## [变更] CD SSH 端口解析与握手超时（2026-11-27）
 
