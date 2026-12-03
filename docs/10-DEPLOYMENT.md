@@ -8,6 +8,7 @@
 ## [变更记录]
 | 日期 | 版本 | 变更摘要 | 负责人 |
 |---|---|---|---|
+| 2026-12-03 | v1.18 | 补 `init-job-hunter.sh` + 拆分 01/02 SQL；00-init 改为用法说明 | orjrs |
 | 2026-12-03 | v1.17 | 共用网 proxy/db-net 改回 external+name（对齐服务器）；澄清 CD 仍因缺 job_hunter 库失败 | orjrs |
 | 2026-12-02 | v1.16 | FAQ：CD 因 `database "job_hunter" does not exist`；init 幂等；CD 告警自动建 `cd-alert` 标签 | orjrs |
 | 2026-12-02 | v1.15 | ~~compose 网络一律不用 external~~（v1.17：共用网仍须 external；自有网才 driver+name） | orjrs |
@@ -36,16 +37,15 @@
 ## [变更] CD 缺库 job_hunter + 告警标签（2026-12-02）
 
 - **变更原因**：重建公用 PG 后未建业务库，BE 起不来；日志 `FATAL: database "job_hunter" does not exist`，健康检查 Connection refused。告警步骤又因仓库无 `cd-alert` 标签二次报错。
-- **包含代码**：`scripts/postgres-init/00-init.sql`（建库幂等，需 **psql**）；`.github/workflows/cd.yml`（创建告警前 `gh label create --force`）；本节 FAQ。
+- **包含代码**：`scripts/postgres-init/init-job-hunter.sh`（推荐）+ `01-create-database.sql` / `02-app-schema.sql`；`.github/workflows/cd.yml` 告警标签；本节 FAQ。
 - **服务器须人工**（AI/CD 不代建库、不改远程 `.env`）：
 
 ```bash
-# 在能连上公用 PostgreSQL 的机器上（密码自备，勿贴进聊天）
-# 第 1 步：连 postgres 库，执行 00-init.sql 第 1 段（幂等建 job_hunter）
-# 第 2 步：连 job_hunter，执行第 2 段（扩展 + app schema）
-# 详见仓库 scripts/postgres-init/00-init.sql 文件头
-#
-# 建好后：
+cd /path/to/ai-job-hunter-be
+export PGSQL_PASSWORD='...'    # 勿贴进聊天
+bash scripts/postgres-init/init-job-hunter.sh
+# DB_CONTAINER=db-postgres bash scripts/postgres-init/init-job-hunter.sh
+
 cd /opt/project/ai-job-hunter
 sudo docker compose up -d --force-recreate ai-job-hunter-be
 sudo docker logs --tail 50 ai-job-hunter-be
@@ -420,7 +420,15 @@ ssh -v -p <DEPLOY_SSH_PORT> <DEPLOY_USER>@<DEPLOY_HOST>
 - SSH 进去看日志：`docker logs ai-job-hunter-be --tail 100`
 - 看健康详情：`docker inspect ai-job-hunter-be --format '{{json .State.Health}}'`
 
-**若 Log 含 `FATAL: database "job_hunter" does not exist`**（重建 `/opt/databases` 后常见）：业务库尚未创建。按 `scripts/postgres-init/00-init.sql` 在公用 PG 上人工建库 + `app` schema（CD **不会**自动建库）。核对服务器 `.env` 的 `PGSQL_DB=job_hunter` 与真实库名一致。建好后 `docker compose up -d --force-recreate ai-job-hunter-be`。
+**若 Log 含 `FATAL: database "job_hunter" does not exist`**（重建 `/opt/databases` 后常见）：业务库尚未创建。在服务器执行：
+
+```bash
+export PGSQL_PASSWORD='...'   # 勿贴进聊天
+bash scripts/postgres-init/init-job-hunter.sh
+# 或：DB_CONTAINER=db-postgres bash scripts/postgres-init/init-job-hunter.sh
+```
+
+（CD **不会**自动建库。）核对 `.env` 的 `PGSQL_DB=job_hunter` 后 `docker compose up -d --force-recreate ai-job-hunter-be`。
 
 **若 Health Log 含 `curl: not found` / exit 127**：服务器 compose 仍用 curl，而旧镜像无 curl。处理：① 拉含 curl 的新镜像；或 ② 把 healthcheck 改成 `wget -qO-`（见上文 v1.12）。
 
