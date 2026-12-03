@@ -8,9 +8,10 @@
 #                ├─ /api/* → ai-job-hunter-be:8080
 #                └─ /*     → SPA
 #
-# 网络（Compose V2：driver + name 强制同名，不用 external）：
-#   proxy  → Traefik 入口；前端↔后端也走此网（避免额外建 internal）
-#   db-net → 后端访问公用 PostgreSQL / Redis（与 /opt/databases 同名网）
+# 网络（与服务器手工 compose 对齐）：
+#   proxy / db-net → 由 Traefik、/opt/databases 等其它栈先创建，必须 external: true + name
+#                   （否则 Compose 警告：network exists but was not created for this project）
+#   项目自有网（如 internal）才用 driver + name、不要 external
 # =============================================================================
 
 services:
@@ -122,8 +123,8 @@ services:
 
 networks:
   proxy:
-    driver: bridge
+    external: true
     name: proxy
   db-net:
-    driver: bridge
+    external: true
     name: db-net

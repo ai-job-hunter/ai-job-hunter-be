@@ -8,8 +8,9 @@
 ## [变更记录]
 | 日期 | 版本 | 变更摘要 | 负责人 |
 |---|---|---|---|
+| 2026-12-03 | v1.17 | 共用网 proxy/db-net 改回 external+name（对齐服务器）；澄清 CD 仍因缺 job_hunter 库失败 | orjrs |
 | 2026-12-02 | v1.16 | FAQ：CD 因 `database "job_hunter" does not exist`；init 幂等；CD 告警自动建 `cd-alert` 标签 | orjrs |
-| 2026-12-02 | v1.15 | compose 网络改 driver+name 强制同名（不用 external）；对齐 deploy skill Redis conf/ACL 注释 | orjrs |
+| 2026-12-02 | v1.15 | ~~compose 网络一律不用 external~~（v1.17：共用网仍须 external；自有网才 driver+name） | orjrs |
 | 2026-11-27 | v1.14 | CD：SSH 端口先解析再连；timeout 60s；FAQ 补 handshake EOF（非远程脚本） | orjrs |
 | 2026-11-23 | v1.13 | prod 弱 JWT 启动失败；Agent 接口须登录（与 compose 无直接关系） | orjrs |
 | 2026-11-20 | v1.12 | BE 健康检查改 wget；镜像装 curl 兼容旧 compose；CD 等 3 分钟并打日志 | orjrs |
@@ -23,6 +24,14 @@
 | 2026-10-11 | v1.4 | 放行 `/actuator/health`（修复 BE unhealthy 403）；Dockerfile 健康检查改 127.0.0.1 | orjrs |
 | 2026-10-18 | v1.4 | CI smoke 强制 RUN_TESTCONTAINERS + ApiFlowIT；unit 拆 Jwt/JobService | orjrs |
 | 2026-10-11 | v1.3 | 方案 A：前端 Traefik 端口 80 + Host(DOMAIN)；FAQ 补 502 | orjrs |
+
+## [变更] 共用网恢复 external（2026-12-03）
+
+- **变更原因**：CD 日志警告 `a network with name db-net exists but was not created for project "ai-job-hunter". Set external: true`；服务器已改为 `proxy`/`db-net` 用 `external: true`。
+- **约定**：
+  - `proxy`、`db-net`（他栈创建）→ `external: true` + `name:`
+  - `internal` 等本项目网 → `driver: bridge` + `name:`（不要 external）
+- **仍须人工**：缺库 `job_hunter` 时 BE 起不来（见 FAQ Q1）；建库后再 redeploy。
 
 ## [变更] CD 缺库 job_hunter + 告警标签（2026-12-02）
 
@@ -49,10 +58,10 @@ sudo docker logs --tail 50 ai-job-hunter-be
 - **服务器须人工**（CD 不覆盖 compose；远程若已改好可只核对）：
 
 ```bash
-# 业务编排：networks 应为（示例）
-#   proxy:  { driver: bridge, name: proxy }
-#   db-net: { driver: bridge, name: db-net }
-# 不要再写 external: true
+# 业务编排：networks 应为（与服务器一致）
+#   proxy:  { external: true, name: proxy }     # Traefik 已建
+#   db-net: { external: true, name: db-net }     # /opt/databases 已建
+#   internal（若有）: { driver: bridge, name: internal }  # 本项目自有
 
 # 公用 Redis（/opt/databases）首次 / 重建 ACL 目录时：
 cd /opt/databases
