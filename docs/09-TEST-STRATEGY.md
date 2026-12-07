@@ -8,6 +8,7 @@
 ## [变更记录]
 | 日期 | 版本 | 变更摘要 | 负责人 |
 |---|---|---|-----|
+| 2026-12-07 | v1.20 | JOB-003 关键词搜索；JOB-010 搜索建议；FE jobs 搜索 E2E | orjrs |
 | 2026-11-28 | v1.19 | PLAT-014/015 UPDATE_APP_STATUS；platforms e2e 推进状态 | orjrs |
 | 2026-11-27 | v1.18 | 勾掉「Nuxt 4 未做」；平台 A～C 门禁已含 LiveIT/e2e | orjrs |
 | 2026-11-26 | v1.17 | 平台导入 JD→IMPORT；明确不建 agent 仓 | orjrs |
@@ -28,6 +29,12 @@
 | 2026-10-14 | v1.2 | 落地 AUTH Live API 测试；约定「功能完成 → 写测 → 通过再下一任务」 | orjrs |
 | 2026-09-23 | v1.1 | 同步 Testcontainers 2.0.5 集成测试方案（见 §2.2.2、§4.2） | orjrs |
 | 2026-09-02 | v1.0 | 初始版本 | - |
+
+## [变更] 岗位关键词搜索与建议（2026-12-07）
+
+- **变更原因**：`GET /jobs?keyword=` 真过滤；`GET /jobs/search-suggestions` 来自资料与岗位，不爬站。
+- **包含代码**：`JobService` / `JobController`；`JobLiveIT` JOB-003/010；`JobServiceTest`；FE `pages/jobs/index.vue` + `e2e/jobs.spec.ts`。
+- **约定**：空 keyword = 全量；建议上限 12；门禁见 `specs/2026-12-07-job-keyword-search/validation.md`。
 
 ## [变更] Sprint6 测试报告（2026-11-23）
 
@@ -258,12 +265,13 @@ PLAYWRIGHT_BASE_URL=http://127.0.0.1:3010 npm run test:e2e
 |-------|---------|---------|---------|---------|-------|
 | JOB-001 | 查看岗位列表 | 已登录 | 进入岗位列表页 | 显示岗位列表 | P0 |
 | JOB-002 | 筛选岗位 | 有岗位数据 | 按城市、状态筛选 | 显示筛选后结果 | P0 |
-| JOB-003 | 搜索岗位 | 有岗位数据 | 输入关键词搜索 | 显示搜索结果 | P0 |
+| JOB-003 | 搜索岗位 | 有岗位数据 | `GET /jobs?keyword=` | 只返回匹配项；无匹配 `total=0` | P0 |
 | JOB-004 | 查看岗位详情 | 有岗位 | 点击岗位查看详情 | 显示岗位完整信息 | P0 |
 | JOB-005 | JD分析 | 有岗位 | 点击分析JD | 开始分析，返回分析结果 | P0 |
 | JOB-006 | 计算匹配度 | 有简历和岗位 | 请求匹配度 | 返回匹配度分数和详情 | P0 |
 | JOB-007 | 添加黑名单 | 有岗位 | 点击加入黑名单 | 岗位移至黑名单 | P1 |
 | JOB-008 | 删除岗位 | 有岗位 | 点击删除岗位 | 确认后删除岗位 | P1 |
+| JOB-010 | 搜索建议 | 有资料关键词或岗位 | `GET /jobs/search-suggestions` | `items` 来自 preferences / 岗位真实字段 | P0 |
 
 ### 3.1.4 打招呼模块
 

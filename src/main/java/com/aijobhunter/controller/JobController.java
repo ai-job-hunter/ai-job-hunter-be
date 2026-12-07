@@ -31,15 +31,26 @@ public class JobController {
     }
 
     @GetMapping
-    public ResponseEntity<ApiResponse<Map<String, Object>>> list() {
+    public ResponseEntity<ApiResponse<Map<String, Object>>> list(
+            @RequestParam(value = "keyword", required = false) String keyword) {
         User user = SecurityUtils.requireCurrentUser();
-        List<JobDTO> items = jobService.list(user.getId());
+        List<JobDTO> items = jobService.list(user.getId(), keyword);
         Map<String, Object> data = new HashMap<>();
         data.put("items", items);
         data.put("page", 1);
         data.put("pageSize", items.size());
         data.put("total", items.size());
         data.put("totalPages", 1);
+        return ResponseEntity.ok(ApiResponse.success(data));
+    }
+
+    /** 搜索建议：资料关键词/城市 + 已有岗位技能/城市（须在 /{id} 之前注册） */
+    @GetMapping("/search-suggestions")
+    public ResponseEntity<ApiResponse<Map<String, Object>>> searchSuggestions() {
+        User user = SecurityUtils.requireCurrentUser();
+        List<String> items = jobService.searchSuggestions(user.getId());
+        Map<String, Object> data = new HashMap<>();
+        data.put("items", items);
         return ResponseEntity.ok(ApiResponse.success(data));
     }
 

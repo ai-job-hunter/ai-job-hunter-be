@@ -13,6 +13,7 @@ import com.aijobhunter.domain.resume.ResumeRepository;
 import com.aijobhunter.domain.template.GreetingTemplate;
 import com.aijobhunter.domain.template.GreetingTemplateRepository;
 import com.aijobhunter.domain.user.User;
+import com.aijobhunter.domain.user.UserRepository;
 import com.aijobhunter.dto.CreateJobRequest;
 import com.aijobhunter.dto.JobDTO;
 import com.aijobhunter.exception.AgentException;
@@ -26,6 +27,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import tools.jackson.databind.ObjectMapper;
 
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -49,6 +51,7 @@ class JobServiceTest {
     @Mock ResumeRepository resumeRepository;
     @Mock BlacklistRepository blacklistRepository;
     @Mock GreetingTemplateRepository greetingTemplateRepository;
+    @Mock UserRepository userRepository;
     @Mock JdAnalyzerAgent jdAnalyzerAgent;
     @Mock MatchAgent matchAgent;
     @Mock GreetAgent greetAgent;
@@ -64,6 +67,7 @@ class JobServiceTest {
                 resumeRepository,
                 blacklistRepository,
                 greetingTemplateRepository,
+                userRepository,
                 jdAnalyzerAgent,
                 matchAgent,
                 greetAgent,
@@ -215,5 +219,59 @@ class JobServiceTest {
         assertThat(data.get("source")).isEqualTo("TEMPLATE");
         assertThat(data.get("greetingText").toString()).contains("模板公司").contains("Java岗");
         verify(greetAgent, never()).generate(any(), any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    @DisplayName("keyword 过滤岗位标题/公司/城市/JD/keywords")
+    void listFiltersByKeyword() {
+        Job javaJob = Job.builder()
+                .id("j1")
+                .userId("u1")
+                .title("Java高级工程师")
+                .companyName("测试科技")
+                .city("北京")
+                .rawDescription("Spring Boot")
+                .keywords(List.of("Java", "Spring"))
+                .status(Job.JobStatus.NEW)
+                .build();
+        Job pythonJob = Job.builder()
+                .id("j2")
+                .userId("u1")
+                .title("Python工程师")
+                .companyName("别家")
+                .city("上海")
+                .rawDescription("Django")
+                .keywords(List.of("Python"))
+                .status(Job.JobStatus.NEW)
+                .build();
+        when(jobRepository.findByUserIdOrderByDiscoveredAtDesc("u1"))
+                .thenReturn(List.of(javaJob, pythonJob));
+
+        assertThat(jobService.list("u1", "java")).extracting(JobDTO::getId).containsExactly("j1");
+        assertThat(jobService.list("u1", "不存在")).isEmpty();
+        assertThat(jobService.list("u1", null)).hasSize(2);
+        assertThat(jobService.list("u1", "  ")).hasSize(2);
+    }
+
+    @Test
+    @DisplayName("searchSuggestions 聚合资料与岗位真实字段")
+    void searchSuggestionsFromPrefsAndJobs() {
+        Map<String, Object> prefs = new HashMap<>();
+        prefs.put("keywords", List.of("后端", "Java"));
+        prefs.put("cities", List.of("北京"));
+        when(userRepository.findById("u1")).thenReturn(Optional.of(
+                User.builder().id("u1").preferences(prefs).build()));
+        when(jobRepository.findByUserIdOrderByDiscoveredAtDesc("u1")).thenReturn(List.of(
+                Job.builder()
+                        .id("j1")
+                        .userId("u1")
+                        .title("岗")
+                        .city("上海")
+                        .keywords(List.of("Redis", "Java"))
+                        .status(Job.JobStatus.NEW)
+                        .build()));
+
+        assertThat(jobService.searchSuggestions("u1"))
+                .containsExactly("后端", "Java", "北京", "Redis", "上海");
     }
 }

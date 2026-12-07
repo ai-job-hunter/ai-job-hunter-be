@@ -39,7 +39,7 @@
 
 | 来源 | 项 | 归类 |
 |---|---|---|
-| V2 §5 阶段 C 延后 | 投递看板细粒度状态与平台任务更多联动（`MARK_APPLIED` 已写入；细状态仍手改） | **Now** |
+| V2 §5 阶段 C 延后 | ~~投递看板细粒度状态与平台任务更多联动~~（2026-12-07 → `board-status-sync` complete） | complete |
 | `08` §7.2 | 薪资谈判助手 | **Now** |
 | `08` §7.2 | Offer 对比 | **Now** |
 | V2 §5 阶段 B | 猎聘等官方/开放 API | Next（**blocked**：需正式合作） |
@@ -59,9 +59,15 @@
 
 | ID | 内容 | Status | Feature spec |
 |---|---|---|---|
-| board-status-sync | 投递看板细粒度状态与平台任务联动（阶段 C 延后项） | in-progress | `specs/2026-11-28-board-status-sync/`（实现中；门禁通过后标 complete） |
+| job-keyword-search | 岗位关键词真搜 + 基于资料的搜索建议（不爬站） | in-progress | `specs/2026-12-07-job-keyword-search/` |
 | salary-assist | 薪资谈判助手 | pending | _尚未开夹_ |
 | offer-compare | 多 Offer 对比分析 | pending | _尚未开夹_ |
+
+### 本轮刚完成
+
+| ID | 内容 | Status | Feature spec |
+|---|---|---|---|
+| board-status-sync | 投递看板细粒度状态与平台任务联动 | complete | `specs/2026-11-28-board-status-sync/` |
 
 > 实现前须写 `specs/YYYY-MM-DD-<slug>/` 三件套并等人确认。拍板前**不要**开写大功能代码。
 

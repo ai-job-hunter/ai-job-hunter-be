@@ -15,6 +15,7 @@ import com.aijobhunter.domain.resume.ResumeRepository;
 import com.aijobhunter.domain.template.GreetingTemplate;
 import com.aijobhunter.domain.template.GreetingTemplateRepository;
 import com.aijobhunter.domain.user.User;
+import com.aijobhunter.domain.user.UserRepository;
 import com.aijobhunter.dto.CreateJobRequest;
 import com.aijobhunter.dto.JobDTO;
 import com.aijobhunter.exception.AgentException;
@@ -26,6 +27,7 @@ import tools.jackson.databind.ObjectMapper;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -37,10 +39,13 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class JobService {
 
+    private static final int SEARCH_SUGGESTION_LIMIT = 12;
+
     private final JobRepository jobRepository;
     private final ResumeRepository resumeRepository;
     private final BlacklistRepository blacklistRepository;
     private final GreetingTemplateRepository greetingTemplateRepository;
+    private final UserRepository userRepository;
     private final JdAnalyzerAgent jdAnalyzerAgent;
     private final MatchAgent matchAgent;
     private final GreetAgent greetAgent;
@@ -97,9 +102,98 @@ public class JobService {
 
     @Transactional(readOnly = true)
     public List<JobDTO> list(String userId) {
+        return list(userId, null);
+    }
+
+    @Transactional(readOnly = true)
+    public List<JobDTO> list(String userId, String keyword) {
+        String needle = keyword == null ? "" : keyword.trim().toLowerCase(Locale.ROOT);
         return jobRepository.findByUserIdOrderByDiscoveredAtDesc(userId).stream()
+                .filter(j -> needle.isEmpty() || matchesKeyword(j, needle))
                 .map(j -> toDto(j, pickLatestScore(j)))
                 .collect(Collectors.toList());
+    }
+
+    /**
+     * 搜索建议：资料 preferences.keywords/cities + 已有岗位 keywords/city，去重保序，上限 12。
+     */
+    @Transactional(readOnly = true)
+    public List<String> searchSuggestions(String userId) {
+        LinkedHashSet<String> out = new LinkedHashSet<>();
+        userRepository.findById(userId).ifPresent(user -> {
+            Map<String, Object> prefs = user.getPreferences();
+            if (prefs != null) {
+                appendPreferenceStrings(out, prefs.get("keywords"));
+                appendPreferenceStrings(out, prefs.get("cities"));
+            }
+        });
+        for (Job job : jobRepository.findByUserIdOrderByDiscoveredAtDesc(userId)) {
+            if (job.getKeywords() != null) {
+                for (String kw : job.getKeywords()) {
+                    appendTrimmed(out, kw);
+                }
+            }
+            appendTrimmed(out, job.getCity());
+            if (out.size() >= SEARCH_SUGGESTION_LIMIT) {
+                break;
+            }
+        }
+        return out.stream().limit(SEARCH_SUGGESTION_LIMIT).collect(Collectors.toList());
+    }
+
+    private static boolean matchesKeyword(Job job, String needle) {
+        if (containsIgnoreCase(job.getTitle(), needle)
+                || containsIgnoreCase(job.getCompanyName(), needle)
+                || containsIgnoreCase(job.getCity(), needle)
+                || containsIgnoreCase(job.getSalaryText(), needle)
+                || containsIgnoreCase(job.getRawDescription(), needle)) {
+            return true;
+        }
+        if (job.getKeywords() != null) {
+            for (String kw : job.getKeywords()) {
+                if (containsIgnoreCase(kw, needle)) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean containsIgnoreCase(String haystack, String needle) {
+        return haystack != null && haystack.toLowerCase(Locale.ROOT).contains(needle);
+    }
+
+    private static void appendPreferenceStrings(LinkedHashSet<String> out, Object raw) {
+        if (raw == null) {
+            return;
+        }
+        if (raw instanceof List<?> list) {
+            for (Object item : list) {
+                appendTrimmed(out, item == null ? null : String.valueOf(item));
+            }
+            return;
+        }
+        if (raw instanceof String[] arr) {
+            for (String item : arr) {
+                appendTrimmed(out, item);
+            }
+            return;
+        }
+        if (raw instanceof String s) {
+            for (String part : s.split("[,，]")) {
+                appendTrimmed(out, part);
+            }
+        }
+    }
+
+    private static void appendTrimmed(LinkedHashSet<String> out, String value) {
+        if (value == null) {
+            return;
+        }
+        String trimmed = value.trim();
+        if (!trimmed.isEmpty()) {
+            out.add(trimmed);
+        }
     }
 
     @Transactional(readOnly = true)

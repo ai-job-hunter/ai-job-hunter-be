@@ -122,7 +122,42 @@ class JobLiveIT {
 
     @Test
     @Order(3)
-    @DisplayName("JOB-003 岗位详情")
+    @DisplayName("JOB-003 关键词搜索岗位")
+    void searchJobsByKeyword() throws Exception {
+        HttpResponse<String> hit = getAuth("/api/v1/jobs?keyword=Java");
+        assertThat(hit.statusCode()).isEqualTo(200);
+        assertThat(code(hit.body())).isEqualTo(0);
+        assertThat(hit.body()).contains(jobId);
+        assertThat(hit.body()).contains("Java高级工程师");
+
+        HttpResponse<String> miss = getAuth("/api/v1/jobs?keyword=" + UUID.randomUUID());
+        assertThat(miss.statusCode()).isEqualTo(200);
+        assertThat(code(miss.body())).isEqualTo(0);
+        assertThat(miss.body()).doesNotContain(jobId);
+        assertThat(miss.body()).contains("\"total\":0");
+    }
+
+    @Test
+    @Order(4)
+    @DisplayName("JOB-010 搜索建议来自资料与岗位")
+    void searchSuggestions() throws Exception {
+        HttpResponse<String> profile = putAuth("/api/v1/users/me", """
+                {"preferences":{"keywords":["后端","Spring"],"cities":["深圳"]}}
+                """);
+        assertThat(profile.statusCode()).isEqualTo(200);
+        assertThat(code(profile.body())).isEqualTo(0);
+
+        HttpResponse<String> res = getAuth("/api/v1/jobs/search-suggestions");
+        assertThat(res.statusCode()).isEqualTo(200);
+        assertThat(code(res.body())).isEqualTo(0);
+        assertThat(res.body()).contains("后端");
+        assertThat(res.body()).contains("深圳");
+        assertThat(res.body()).contains("北京");
+    }
+
+    @Test
+    @Order(5)
+    @DisplayName("JOB-004 岗位详情")
     void jobDetail() throws Exception {
         HttpResponse<String> res = getAuth("/api/v1/jobs/" + jobId);
         assertThat(res.statusCode()).isEqualTo(200);
@@ -132,8 +167,8 @@ class JobLiveIT {
     }
 
     @Test
-    @Order(4)
-    @DisplayName("JOB-004 重新分析 JD")
+    @Order(6)
+    @DisplayName("JOB-005 重新分析 JD")
     void analyze() throws Exception {
         HttpResponse<String> res = postAuth("/api/v1/jobs/" + jobId + "/analyze", "{}");
         assertThat(res.statusCode()).isEqualTo(200);
@@ -142,8 +177,8 @@ class JobLiveIT {
     }
 
     @Test
-    @Order(5)
-    @DisplayName("JOB-005 简历匹配")
+    @Order(7)
+    @DisplayName("JOB-006 简历匹配")
     void match() throws Exception {
         HttpResponse<String> res = getAuth("/api/v1/jobs/" + jobId + "/match?resumeId=" + resumeId);
         assertThat(res.statusCode()).isEqualTo(200);
@@ -153,8 +188,8 @@ class JobLiveIT {
     }
 
     @Test
-    @Order(6)
-    @DisplayName("JOB-006 生成打招呼话术")
+    @Order(8)
+    @DisplayName("JOB-007 生成打招呼话术")
     void greet() throws Exception {
         HttpResponse<String> res = postAuth("/api/v1/jobs/" + jobId + "/greet", """
                 {"resumeId":"%s","style":"friendly"}
@@ -166,7 +201,7 @@ class JobLiveIT {
     }
 
     @Test
-    @Order(7)
+    @Order(9)
     @DisplayName("JOB-008 黑名单公司拦截创建岗位")
     void blacklistBlocksCreate() throws Exception {
         HttpResponse<String> bl = postAuth("/api/v1/blacklist", """
@@ -188,7 +223,7 @@ class JobLiveIT {
     }
 
     @Test
-    @Order(8)
+    @Order(10)
     @DisplayName("JOB-009 默认模板优先生成打招呼")
     void greetUsesDefaultTemplate() throws Exception {
         HttpResponse<String> tpl = postAuth("/api/v1/templates", """
@@ -224,8 +259,8 @@ class JobLiveIT {
     }
 
     @Test
-    @Order(9)
-    @DisplayName("JOB-007 删除岗位")
+    @Order(11)
+    @DisplayName("JOB-011 删除岗位")
     void deleteJob() throws Exception {
         HttpRequest req = HttpRequest.newBuilder(URI.create(BASE + "/api/v1/jobs/" + jobId))
                 .timeout(Duration.ofSeconds(10))
@@ -264,6 +299,16 @@ class JobLiveIT {
                 .timeout(Duration.ofSeconds(30))
                 .header("Authorization", "Bearer " + token)
                 .GET()
+                .build();
+        return CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
+    }
+
+    private static HttpResponse<String> putAuth(String path, String json) throws Exception {
+        HttpRequest req = HttpRequest.newBuilder(URI.create(BASE + path))
+                .timeout(Duration.ofSeconds(30))
+                .header("Authorization", "Bearer " + token)
+                .header("Content-Type", "application/json")
+                .PUT(HttpRequest.BodyPublishers.ofString(json))
                 .build();
         return CLIENT.send(req, HttpResponse.BodyHandlers.ofString());
     }
