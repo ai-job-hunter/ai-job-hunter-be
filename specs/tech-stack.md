@@ -36,7 +36,7 @@
 |---|---|
 | 语言 | JDK **21**；Gradle；`com.aijobhunter` |
 | 框架 | Spring Boot **4.1.2** |
-| ORM | Spring Data JPA；`ddl-auto: update`；schema **`app`** |
+| ORM | Spring Data JPA；`ddl-auto: update`；schema **`app`**（由 `scripts/postgres-init` 手工建一次；表由 Hibernate 启动时建） |
 | 迁移 | Flyway **未引入**（`application.yml` 内配置仍注释）→ 正式迁移方案 _TBD_ |
 | 鉴权 | JWT（jjwt 0.12.x）；`prod` profile 拒绝弱默认 `JWT_SECRET` |
 | AI | Spring AI BOM **2.0.1** + `spring-ai-starter-model-deepseek` |

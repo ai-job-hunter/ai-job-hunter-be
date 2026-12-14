@@ -72,7 +72,7 @@ BEGIN
     END;
 END
 $$;
-CREATE SCHEMA IF NOT EXISTS app AUTHORIZATION postgres;
+CREATE SCHEMA IF NOT EXISTS app;
 SQL
 
 echo ">>> 4. 验证"

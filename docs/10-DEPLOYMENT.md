@@ -8,6 +8,9 @@
 ## [变更记录]
 | 日期 | 版本 | 变更摘要 | 负责人 |
 |---|---|---|---|
+| 2026-12-14 | v1.22 | 去掉启动时自动建 schema；只保留 init 脚本手工建 `app` | orjrs |
+| 2026-12-14 | v1.21 | init 脚本：去掉 `AUTHORIZATION postgres`；连错库直接报错；结束后校验 `job_hunter.app` | orjrs |
+| 2026-12-14 | v1.20 | ~~启动时自动建 schema app~~（v1.22 撤销，改回只靠脚本） | orjrs |
 | 2026-12-14 | v1.19 | 应用日志落盘：文件名与 compose 服务名一致；挂载 `APP_LOG_DIR` | orjrs |
 | 2026-12-03 | v1.18 | 补 `init-job-hunter.sh` + 拆分 01/02 SQL；00-init 改为用法说明 | orjrs |
 | 2026-12-03 | v1.17 | 共用网 proxy/db-net 改回 external+name（对齐服务器）；澄清 CD 仍因缺 job_hunter 库失败 | orjrs |
@@ -26,6 +29,18 @@
 | 2026-10-11 | v1.4 | 放行 `/actuator/health`（修复 BE unhealthy 403）；Dockerfile 健康检查改 127.0.0.1 | orjrs |
 | 2026-10-18 | v1.4 | CI smoke 强制 RUN_TESTCONTAINERS + ApiFlowIT；unit 拆 Jwt/JobService | orjrs |
 | 2026-10-11 | v1.3 | 方案 A：前端 Traefik 端口 80 + Host(DOMAIN)；FAQ 补 502 | orjrs |
+
+## [变更] 去掉启动自动建 schema，只靠 init 脚本（2026-12-14）
+
+- **变更原因**：schema 只需手工建一次；启动时再跑 `CREATE SCHEMA` 多余。
+- **变更后**：删除 `AppSchemaConfig` 与 `hbm2ddl.create_namespaces`；首次部署仍用 `init-job-hunter.sh`（或 `02-app-schema.sql`）在 `job_hunter` 建 `app`。
+- **包含代码**：删除 `common/config/AppSchemaConfig.java`；`application.yml`；`specs/tech-stack.md`。
+
+## [变更] init 脚本确保创建 schema app（2026-12-14）
+
+- **变更原因**：`02-app-schema.sql` 写死 `AUTHORIZATION postgres`，非 postgres 账号执行会失败；连到 `postgres` 库执行会把 `app` 建错库。
+- **变更后**：`CREATE SCHEMA IF NOT EXISTS app`（所有者=当前用户）；连系统库直接 `RAISE EXCEPTION`；`init-job-hunter.sh` 结束后校验 `job_hunter.app`。
+- **包含代码**：`scripts/postgres-init/02-app-schema.sql`、`init-job-hunter.sh`、`01-create-database.sql`、`dev-reset-db.sh`。
 
 ## [变更] 应用日志落盘（2026-12-14）
 

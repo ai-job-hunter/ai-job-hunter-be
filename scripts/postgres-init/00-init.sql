@@ -2,7 +2,7 @@
 -- AI Job Hunter - PostgreSQL 初始化说明（请用旁边的 shell，不要整文件 -f）
 -- =============================================================================
 --
--- 推荐（服务器，进公用 PG 容器）：
+-- 推荐（一条命令做完 建库 + schema app）：
 --
 --   export PGSQL_PASSWORD='你的密码'   # 勿贴进聊天 / commit
 --   bash scripts/postgres-init/init-job-hunter.sh
@@ -14,8 +14,11 @@
 --   export PGSQL_PASSWORD='...'
 --   PGSQL_HOST=... PGSQL_PORT=5432 bash scripts/postgres-init/init-job-hunter.sh --host
 --
--- 若只想手工粘贴 SQL：
---   1) 连 postgres 库 → 执行 01-create-database.sql
---   2) 连 job_hunter 库 → 执行 02-app-schema.sql
+-- 若只想手工粘贴 SQL（两步，库不能搞错）：
+--   1) 连 postgres 库 → 执行 01-create-database.sql          （只建库 job_hunter）
+--   2) 连 job_hunter 库 → 执行 02-app-schema.sql             （创建 schema app）
+--      检查结果第一列必须是 job_hunter，且 app_schema=app
+--
+-- 业务表（users 等）由后端启动时 Hibernate 自动建，脚本不建表。
 --
 -- =============================================================================

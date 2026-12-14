@@ -17,6 +17,7 @@ spring:
   
   jpa:
     hibernate:
+      # update：自动建/改业务表（如 app.users）；不会单独建库
       ddl-auto: update
     show-sql: false
     open-in-view: false
@@ -25,6 +26,7 @@ spring:
         dialect: org.hibernate.dialect.PostgreSQLDialect
         default_schema: app
         # JPA 自动建表时物理命名策略（驼峰转下划线，与 PostgreSQL 默认一致）
+        # schema app 由 scripts/postgres-init 手工建一次，不在启动时创建
         physical_naming_strategy: org.hibernate.boot.model.naming.CamelCaseToUnderscoresNamingStrategy
 
   # Flyway：build.gradle 暂未引入 flyway-core，配置先注释。

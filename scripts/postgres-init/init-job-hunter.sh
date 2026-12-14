@@ -67,7 +67,7 @@ SQL
   echo "    已创建 ${PG_DB}"
 fi
 
-echo ">>> 2. 扩展 + app schema（在 ${PG_DB}）"
+echo ">>> 2. 扩展 + schema app（必须在库 ${PG_DB}，不是 postgres）"
 if [[ "${MODE}" == "docker" ]]; then
   docker exec -e PGPASSWORD -i "${DB_CONTAINER}" \
     psql -v ON_ERROR_STOP=1 -U "${PG_USER}" -d "${PG_DB}" < "${ROOT}/02-app-schema.sql"
@@ -76,5 +76,15 @@ else
     -f "${ROOT}/02-app-schema.sql"
 fi
 
+echo ">>> 3. 校验 ${PG_DB}.app 是否存在"
+APP_OK="$(run_psql "${PG_DB}" -Atc "SELECT 1 FROM pg_namespace WHERE nspname = 'app'" || true)"
+if [[ "${APP_OK}" != "1" ]]; then
+  echo "ERROR: 库 ${PG_DB} 里没有 schema app。请确认第 2 步在正确的库执行。" >&2
+  exit 1
+fi
+echo "    OK: ${PG_DB}.app"
+
 echo ""
-echo "✅ 完成。可重启 BE：docker compose up -d --force-recreate ai-job-hunter-be"
+echo "✅ 完成（库=${PG_DB}，schema=app）。请重启 BE："
+echo "   docker compose up -d --force-recreate ai-job-hunter-be"
+echo "   （业务表 users 等由后端启动时自动创建）"
