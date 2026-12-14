@@ -8,6 +8,7 @@
 ## [变更记录]
 | 日期 | 版本 | 变更摘要 | 负责人 |
 |---|---|---|---|
+| 2026-12-14 | v1.19 | 应用日志落盘：文件名与 compose 服务名一致；挂载 `APP_LOG_DIR` | orjrs |
 | 2026-12-03 | v1.18 | 补 `init-job-hunter.sh` + 拆分 01/02 SQL；00-init 改为用法说明 | orjrs |
 | 2026-12-03 | v1.17 | 共用网 proxy/db-net 改回 external+name（对齐服务器）；澄清 CD 仍因缺 job_hunter 库失败 | orjrs |
 | 2026-12-02 | v1.16 | FAQ：CD 因 `database "job_hunter" does not exist`；init 幂等；CD 告警自动建 `cd-alert` 标签 | orjrs |
@@ -25,6 +26,27 @@
 | 2026-10-11 | v1.4 | 放行 `/actuator/health`（修复 BE unhealthy 403）；Dockerfile 健康检查改 127.0.0.1 | orjrs |
 | 2026-10-18 | v1.4 | CI smoke 强制 RUN_TESTCONTAINERS + ApiFlowIT；unit 拆 Jwt/JobService | orjrs |
 | 2026-10-11 | v1.3 | 方案 A：前端 Traefik 端口 80 + Host(DOMAIN)；FAQ 补 502 | orjrs |
+
+## [变更] 应用日志落盘（2026-12-14）
+
+- **变更原因**：原先只打控制台 / `docker logs`，不便按服务名查文件。
+- **约定**：
+  - 后端文件：`ai-job-hunter-be.log`（与 compose 服务名一致）
+  - 容器内路径：`/var/log/ai-job-hunter/ai-job-hunter-be.log`
+  - 宿主机默认：`/opt/project/ai-job-hunter/logs/`（可用 `.env` 的 `APP_LOG_DIR` 改）
+  - 本地 IDEA：`./logs/ai-job-hunter-be.log`（相对运行工作目录）
+  - 仍同时打控制台；Docker 引擎 json 日志轮转仍走整机 `daemon.json`，不在本 compose 抄 `logging:`
+- **包含**：`application.yml` `logging.file.name`；`docker-compose.yml` volume + `LOGGING_FILE_NAME`
+- **服务器首次**：
+
+```bash
+sudo mkdir -p /opt/project/ai-job-hunter/logs
+sudo chown -R root:root /opt/project/ai-job-hunter/logs   # 或按容器用户调整
+cd /opt/project/ai-job-hunter
+# 把仓库里更新后的 docker-compose.yml 同步到部署目录后：
+sudo docker compose up -d --force-recreate ai-job-hunter-be
+ls -la /opt/project/ai-job-hunter/logs/
+```
 
 ## [变更] 共用网恢复 external（2026-12-03）
 

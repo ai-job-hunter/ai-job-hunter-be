@@ -87,8 +87,17 @@ app:
   cookie:
     storage: local
 
-# Logging
+# Logging（文件名与 compose 服务名一致：ai-job-hunter-be.log）
+# 本地默认 ./logs/；容器由 LOGGING_FILE_NAME 指到挂载目录
 logging:
   level:
     root: INFO
     com.aijobhunter: DEBUG
+  file:
+    name: ${LOGGING_FILE_NAME:logs/ai-job-hunter-be.log}
+  logback:
+    rollingpolicy:
+      max-file-size: 50MB
+      max-history: 14
+      total-size-cap: 500MB
+      file-name-pattern: ${LOG_FILE}.%d{yyyy-MM-dd}.%i.gz

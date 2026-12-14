@@ -43,6 +43,7 @@
 | 简历解析 | PDFBox 3.0.x；POI（docx + 旧 .doc scratchpad） |
 | 测试 | JUnit；部分 CI 用 Testcontainers（PG）；本地功能门禁优先 `*LiveIT`（IDEA 已启本 BE） |
 | 默认端口 | **8080**（冲突时可 `SERVER_PORT` / IDEA 改，例如 8088） |
+| 日志 | SLF4J + **Logback**（Boot 默认）；文件名与 compose 服务名一致 `ai-job-hunter-be.log`；`LOGGING_FILE_NAME` / 卷 `APP_LOG_DIR` |
 
 **红线**
 

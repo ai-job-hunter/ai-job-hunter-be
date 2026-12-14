@@ -82,6 +82,11 @@ services:
       REDIS_PORT:     ${REDIS_PORT:-6379}
       REDIS_PASSWORD: ${REDIS_PASSWORD:-}
       REDIS_DB:       ${REDIS_DB:-0}
+      # 应用日志落盘（文件名=服务名）；目录由下方 volume 挂出
+      LOGGING_FILE_NAME: /var/log/ai-job-hunter/ai-job-hunter-be.log
+    volumes:
+      # 宿主机建议：/opt/project/ai-job-hunter/logs（与部署目录同级 logs/）
+      - ${APP_LOG_DIR:-/opt/project/ai-job-hunter/logs}:/var/log/ai-job-hunter
     expose:
       - "8080"
     # Alpine JRE 只有 BusyBox wget，没有 curl；用 curl 会一直 starting/unhealthy
@@ -112,6 +117,11 @@ services:
     cpus: ${AGENT_CPUS:-1.0}
     env_file:
       - .env
+    environment:
+      # 若 Agent 镜像也写文件日志，与服务名对齐（无此变量则忽略）
+      LOGGING_FILE_NAME: /var/log/ai-job-hunter/ai-job-hunter-agent.log
+    volumes:
+      - ${APP_LOG_DIR:-/opt/project/ai-job-hunter/logs}:/var/log/ai-job-hunter
     expose:
       - "8081"
     networks:

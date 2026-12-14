@@ -245,3 +245,6 @@ Thumbs.db
 
 # local resume uploads
 uploads/
+
+# local / container 应用日志（文件名与服务名一致，如 ai-job-hunter-be.log）
+logs/
