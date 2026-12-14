@@ -26,7 +26,7 @@
 
 | ID | 内容 | Status |
 |---|---|---|
-| v2-a-platform-mock | connection/task + MOCK 确认流 + `/platforms` | complete |
+| v2-a-platform-mock | connection/task + BOSS/猎聘本机半自动确认流 + `/platforms`（已去 MOCK 主路径） | complete |
 | v2-b-import-jd | 本机粘贴 JD → `IMPORT`；剪贴板话术 | complete |
 | v2-c-chat-semi | `IMPORT_CHAT` / `DRAFT_*` / `SUGGEST_REPLY` 回填复制；`MARK_APPLIED` | complete |
 
@@ -67,7 +67,7 @@
 
 | ID | 内容 | Status | Feature spec |
 |---|---|---|---|
-| site-home-auth | 公开官网首页；登录后回首页；顶栏登录/退出图标 | complete | `specs/2026-12-07-site-home-auth/` |
+| site-home-auth | 公开官网首页；登录后回首页；顶栏账户菜单（资料/设置/退出） | complete | `specs/2026-12-07-site-home-auth/` |
 | board-status-sync | 投递看板细粒度状态与平台任务联动 | complete | `specs/2026-11-28-board-status-sync/` |
 
 > 实现前须写 `specs/YYYY-MM-DD-<slug>/` 三件套并等人确认。拍板前**不要**开写大功能代码。

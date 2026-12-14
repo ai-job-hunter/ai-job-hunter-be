@@ -23,13 +23,14 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 /**
- * V2 平台连接与任务：MOCK + 本机导入 JD（不建独立 agent 仓、不爬站）。
+ * V2 平台连接与任务：BOSS / 猎聘等本机半自动（粘贴导入、复制话术；不代登、不爬站）。
  */
 @Service
 @RequiredArgsConstructor
 public class PlatformService {
 
-    private static final Set<String> ALLOWED_PLATFORMS = Set.of("MOCK", "LIEPIN", "BOSS");
+    /** MOCK 仅兼容旧数据；新连接用 BOSS / LIEPIN */
+    private static final Set<String> ALLOWED_PLATFORMS = Set.of("BOSS", "LIEPIN", "MOCK");
     private static final Set<String> ALLOWED_ACTIONS = Set.of(
             "SYNC_JOBS", "DRAFT_GREET", "FILL_REPLY", "MARK_APPLIED", "IMPORT_CHAT", "SUGGEST_REPLY",
             "UPDATE_APP_STATUS");
@@ -44,15 +45,12 @@ public class PlatformService {
     @Transactional
     public Map<String, Object> createConnection(String userId, String platform) {
         String p = normalizePlatform(platform);
-        if ("BOSS".equals(p) || "LIEPIN".equals(p)) {
-            throw new IllegalArgumentException(
-                    "平台「" + p + "」尚未开放接入；请先用 MOCK 走通半自动流程");
-        }
+        String note = "本机半自动工作区（粘贴 JD/聊天、复制话术；不代登招聘站）";
         PlatformConnection existing = connectionRepository.findByUserIdAndPlatform(userId, p).orElse(null);
         if (existing != null) {
             existing.setStatus(PlatformConnection.ConnectionStatus.CONNECTED);
             Map<String, Object> meta = existing.getMeta() == null ? new HashMap<>() : new HashMap<>(existing.getMeta());
-            meta.put("note", "mock 连接（无真实账号；可导入 JD）");
+            meta.put("note", note);
             existing.setMeta(meta);
             existing = connectionRepository.save(existing);
             return connectionDto(existing);
@@ -61,7 +59,7 @@ public class PlatformService {
                 .userId(userId)
                 .platform(p)
                 .status(PlatformConnection.ConnectionStatus.CONNECTED)
-                .meta(Map.of("note", "mock 连接（无真实账号；可导入 JD）"))
+                .meta(Map.of("note", note))
                 .build();
         return connectionDto(connectionRepository.save(conn));
     }
@@ -355,11 +353,11 @@ public class PlatformService {
 
     private static String normalizePlatform(String platform) {
         if (platform == null || platform.isBlank()) {
-            throw new IllegalArgumentException("请指定平台（如 MOCK）");
+            throw new IllegalArgumentException("请指定平台（如 BOSS / LIEPIN）");
         }
         String p = platform.trim().toUpperCase(Locale.ROOT);
         if (!ALLOWED_PLATFORMS.contains(p)) {
-            throw new IllegalArgumentException("不支持的平台: " + platform);
+            throw new IllegalArgumentException("不支持的平台: " + platform + "（可选 BOSS / LIEPIN）");
         }
         return p;
     }

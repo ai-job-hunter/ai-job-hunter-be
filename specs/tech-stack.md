@@ -17,7 +17,7 @@
 | 项 | 现状 |
 |---|---|
 | 运行时 | Node.js **22+** |
-| 框架 | Nuxt **^4.7** + Vue **^3.5** + TypeScript；`type: module` |
+| 框架 | Nuxt **^4.7.1**（勿用 4.7.0：静态构建会拼坏 `index.html`）+ Vue **^3.5** + TypeScript；`type: module` |
 | 渲染 | `ssr: false`；生产 `npm run generate` 静态托管 |
 | 目录 | 仍用 Nuxt 3 顶层布局（`pages/` 等，未强制迁 `app/`） |
 | 样式 | `@nuxtjs/tailwindcss` + `assets/css/main.css`（`--ink-*` 黛青水墨）；品牌标 `public/logo.svg`（lonely √3） |
@@ -43,7 +43,7 @@
 | 简历解析 | PDFBox 3.0.x；POI（docx + 旧 .doc scratchpad） |
 | 测试 | JUnit；部分 CI 用 Testcontainers（PG）；本地功能门禁优先 `*LiveIT`（IDEA 已启本 BE） |
 | 默认端口 | **8080**（冲突时可 `SERVER_PORT` / IDEA 改，例如 8088） |
-| 日志 | SLF4J + **Logback**（Boot 默认）；文件名与 compose 服务名一致 `ai-job-hunter-be.log`；`LOGGING_FILE_NAME` / 卷 `APP_LOG_DIR` |
+| 日志 | SLF4J + **Logback**（Boot 默认）；`ai-job-hunter-be.log`；单文件 50MB、保留 7 天、总上限 200MB；`LOGGING_FILE_NAME` / 卷 `APP_LOG_DIR` |
 
 **红线**
 

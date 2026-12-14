@@ -26,7 +26,7 @@ public class PlatformConnection {
     @Column(name = "user_id", nullable = false)
     private String userId;
 
-    /** MOCK / LIEPIN / BOSS … */
+    /** BOSS / LIEPIN（本机半自动）；MOCK 仅兼容旧数据 */
     @Column(nullable = false, length = 30)
     private String platform;
 

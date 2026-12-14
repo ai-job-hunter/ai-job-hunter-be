@@ -21,7 +21,7 @@ import java.util.regex.Pattern;
 import static org.assertj.core.api.Assertions.assertThat;
 
 /**
- * V2 阶段 A：平台 MOCK 连接 → 建任务 → 确认完成（需本机已启后端）。
+ * V2：平台本机半自动连接（BOSS）→ 建任务 → 确认完成（需本机已启后端）。
  */
 @TestMethodOrder(MethodOrderer.OrderAnnotation.class)
 @EnabledIf("com.aijobhunter.controller.PlatformTaskLiveIT#backendUp")
@@ -76,27 +76,28 @@ class PlatformTaskLiveIT {
 
     @Test
     @Order(1)
-    @DisplayName("PLAT-001 创建 MOCK 连接")
-    void createMockConnection() throws Exception {
+    @DisplayName("PLAT-001 创建 BOSS 本机半自动连接")
+    void createBossConnection() throws Exception {
         HttpResponse<String> res = postAuth("/api/v1/platforms/connections", """
-                {"platform":"MOCK"}
+                {"platform":"BOSS"}
                 """);
         assertThat(res.statusCode()).isEqualTo(200);
         assertThat(code(res.body())).isEqualTo(0);
         assertThat(res.body()).contains("CONNECTED");
+        assertThat(res.body()).contains("BOSS");
         connectionId = firstId(res.body());
         assertThat(connectionId).isNotBlank();
     }
 
     @Test
     @Order(2)
-    @DisplayName("PLAT-002 真实平台占位拒绝")
-    void rejectBossConnection() throws Exception {
+    @DisplayName("PLAT-002 未知平台拒绝")
+    void rejectUnknownPlatform() throws Exception {
         HttpResponse<String> res = postAuth("/api/v1/platforms/connections", """
-                {"platform":"BOSS"}
+                {"platform":"UNKNOWN_SITE"}
                 """);
         assertThat(res.statusCode()).isEqualTo(400);
-        assertThat(res.body()).contains("尚未开放");
+        assertThat(res.body()).contains("不支持的平台");
     }
 
     @Test
@@ -109,7 +110,7 @@ class PlatformTaskLiveIT {
                   "action":"SYNC_JOBS",
                   "mode":"SEMI_AUTO",
                   "title":"导入测试岗",
-                  "companyName":"MockCorp",
+                  "companyName":"DemoCorp",
                   "rawDescription":"负责 Java 后端开发，熟悉 Spring Boot。"
                 }
                 """.formatted(connectionId));

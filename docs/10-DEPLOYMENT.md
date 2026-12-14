@@ -8,6 +8,7 @@
 ## [变更记录]
 | 日期 | 版本 | 变更摘要 | 负责人 |
 |---|---|---|---|
+| 2026-12-14 | v1.23 | 应用日志：保留 7 天、单文件 50MB、总上限 200MB | orjrs |
 | 2026-12-14 | v1.22 | 去掉启动时自动建 schema；只保留 init 脚本手工建 `app` | orjrs |
 | 2026-12-14 | v1.21 | init 脚本：去掉 `AUTHORIZATION postgres`；连错库直接报错；结束后校验 `job_hunter.app` | orjrs |
 | 2026-12-14 | v1.20 | ~~启动时自动建 schema app~~（v1.22 撤销，改回只靠脚本） | orjrs |
@@ -30,6 +31,12 @@
 | 2026-10-18 | v1.4 | CI smoke 强制 RUN_TESTCONTAINERS + ApiFlowIT；unit 拆 Jwt/JobService | orjrs |
 | 2026-10-11 | v1.3 | 方案 A：前端 Traefik 端口 80 + Host(DOMAIN)；FAQ 补 502 | orjrs |
 
+## [变更] 应用日志保留 7 天并限大小（2026-12-14）
+
+- **变更原因**：磁盘有限，需明确轮转策略。
+- **变更后**：Logback `max-history=7`、`max-file-size=50MB`、`total-size-cap=200MB`、启动时清理超限归档。
+- **包含代码**：`application.yml`；`specs/tech-stack.md`。
+
 ## [变更] 去掉启动自动建 schema，只靠 init 脚本（2026-12-14）
 
 - **变更原因**：schema 只需手工建一次；启动时再跑 `CREATE SCHEMA` 多余。
@@ -51,7 +58,8 @@
   - 宿主机默认：`/opt/project/ai-job-hunter/logs/`（可用 `.env` 的 `APP_LOG_DIR` 改）
   - 本地 IDEA：`./logs/ai-job-hunter-be.log`（相对运行工作目录）
   - 仍同时打控制台；Docker 引擎 json 日志轮转仍走整机 `daemon.json`，不在本 compose 抄 `logging:`
-- **包含**：`application.yml` `logging.file.name`；`docker-compose.yml` volume + `LOGGING_FILE_NAME`
+  - 应用文件日志轮转：单文件 ≤50MB、保留 7 天、总上限 200MB（见 `application.yml`）
+- **包含**：`application.yml` `logging.file.name` + rollingpolicy；`docker-compose.yml` volume + `LOGGING_FILE_NAME`
 - **服务器首次**：
 
 ```bash

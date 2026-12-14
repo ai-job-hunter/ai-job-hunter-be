@@ -19,7 +19,7 @@ LIVE_API_BASE=http://127.0.0.1:8088 ./gradlew test --tests com.aijobhunter.contr
 
 ### FE E2E
 
-- [ ] 登录 → `/platforms` → MOCK 连接 → `UPDATE_APP_STATUS` → 选投递与状态 → 确认 → 任务完成；打开看板可见新列
+- [ ] 登录 → `/platforms` → 连接 BOSS → `UPDATE_APP_STATUS` → 选投递与状态 → 确认 → 任务完成；打开看板可见新列
 
 ```bash
 PLAYWRIGHT_BASE_URL=http://127.0.0.1:3010 npm run test:e2e -- e2e/platforms.spec.ts
