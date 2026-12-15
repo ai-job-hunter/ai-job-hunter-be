@@ -18,7 +18,7 @@ ai-job-hunter-be/
 ├── AGENTS.md
 ├── specs/
 │   ├── mission.md
-│   ├── tech-stack.md
+│   ├── tech-stack.md          # 含 FE UI 红线 §2.1
 │   ├── roadmap.md
 │   ├── method.md              # 本文件
 │   └── YYYY-MM-DD-<slug>/
@@ -28,7 +28,7 @@ ai-job-hunter-be/
 └── docs/                      # 多为归档；例外见 AGENTS.md
 ```
 
-前端仓 `ai-job-hunter-fe/AGENTS.md` 指向本目录。
+前端仓 `ai-job-hunter-fe/AGENTS.md` 指向本目录。改 FE 布局时改 `tech-stack.md` §2.1，不另建顶层规格文件。
 
 ## 与归档 `docs/` 的关系
 

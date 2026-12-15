@@ -20,7 +20,7 @@
 | 框架 | Nuxt **^4.7.1**（勿用 4.7.0：静态构建会拼坏 `index.html`）+ Vue **^3.5** + TypeScript；`type: module` |
 | 渲染 | `ssr: false`；生产 `npm run generate` 静态托管 |
 | 目录 | 仍用 Nuxt 3 顶层布局（`pages/` 等，未强制迁 `app/`） |
-| 样式 | `@nuxtjs/tailwindcss` + `assets/css/main.css`（`--ink-*` 黛青水墨）；品牌标 `public/logo.svg`（lonely √3） |
+| 样式 | `@nuxtjs/tailwindcss` + `assets/css/main.css`（`--ink-*` 黛青水墨；布局类见 §2.1）；品牌标 `public/logo.svg`（lonely √3） |
 | 测试 | Playwright E2E（`e2e/*.spec.ts`） |
 | 本机 | 默认 dev 端口常被占用时可换；`NUXT_DEV_PROXY_TARGET` 代理到 BE（同源 `/api/*`，后端不必开 CORS） |
 
@@ -29,6 +29,47 @@
 - 浏览器不直连 DeepSeek；密钥只在 BE `.env`
 - 生产镜像构建时 `API_BASE=` 空，靠 Nginx 同源反代 `/api/`
 - 401/403 清本地登录态并跳转登录页
+- FE 布局密度与对照排版遵守 **§2.1**（实现以 `main.css` 为准）
+
+### 2.1 前端 UI 红线（布局 / 表单）
+
+> 属 tech-stack 红线，不另建顶层规格文件。改约定先改本节，再改 `main.css` 与各页。
+
+**页内优先级（详情 / 结果页）**
+
+| 优先级 | 放什么 |
+|---|---|
+| 1 | 对照区（原文 ↔ AI 结果） |
+| 2 | 操作条（字段 + 按钮，一行工具条） |
+| 3 | 文件元信息等（折叠靠后） |
+
+禁止：大块操作面板压正文；成功提示再占一整行 `app-alert-ok`；分析/建议与原文上下堆叠无法对照。
+
+**左右对照（原文 vs 分析 / 优化）** — 简历详情等「原文 + AI 产出」页：
+
+| 侧 | 内容 |
+|---|---|
+| 左 | 原文（解析全文优先），本栏独立滚动 |
+| 右 | 分析 / 优化建议 Tab，本栏独立滚动 |
+
+宽屏 ≥900px 用 `app-compare` 两列；窄屏上下叠。点「分析」「优化建议」后切对应 Tab。展示可读结构，不默认铺满 JSON。  
+类名：`app-compare` / `app-compare-pane` / `app-tabs` / `app-tab`。
+
+**页头**：`header.app-page-head`；返回 / 标题 / 说明尽量同行；返回短写 `← 返回`。
+
+**操作条**：`app-toolbar` + `app-toolbar-actions`；成功用 `app-inline-ok` 贴按钮旁。
+
+**表单字段**
+
+| 场景 | 结构 | 类名 |
+|---|---|---|
+| 短字段 | label 左、控件右 | `app-field` |
+| 两列短字段 | 宽屏并排 | `app-field-pair` |
+| 长文本 | label 上、控件下 | `app-field-stack` |
+
+禁止短字段 label 独占一行再拉满宽控件。可选说明写 `placeholder`；label 宽约 `5.5rem`。
+
+**密度**：页标题 ~1.05rem；label / 说明 ~0.75rem；按钮与主区内边距偏紧。
 
 ## 3. 后端（以 `ai-job-hunter-be` 为准）
 

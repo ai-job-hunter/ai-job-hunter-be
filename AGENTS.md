@@ -5,7 +5,7 @@
 ## 先读
 
 1. `specs/mission.md`
-2. `specs/tech-stack.md`
+2. `specs/tech-stack.md`（含 FE UI 红线 §2.1）
 3. `specs/roadmap.md`
 4. 流程细节：`specs/method.md`（短文；全局默认见 `~/.cursor/rules/sdd-development.mdc`）
 
